@@ -80,6 +80,12 @@ and two were wrong on first writing:
 - `fleet-status` claimed `gh` was not installed. It was — just absent from Git
   Bash's `PATH`. It now distinguishes *not installed* from *installed but not
   authenticated* from *authenticated but the call failed*.
+- `worktree-warden` led with divergence and commit counts, and called a
+  zero-commit worktree "dead weight". A worktree in `utsavly-app` measured 0
+  ahead and 83 behind — and held two weeks of uncommitted work replacing a
+  placeholder commission rate with researched per-category tiers. Checking for
+  uncommitted and untracked files is now the **first** check, because it is the
+  only state in git with no recovery path.
 
 When an agent reports something wrong, fix the definition. That is the only
 mechanism by which any of this improves, since none of them learn.

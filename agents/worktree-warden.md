@@ -21,20 +21,53 @@ and ai-content-platform, `master` in ai-real-estate-app.
 
 ## What to check
 
-1. **Divergence.** `git -C <wt> rev-list --left-right --count <default>...HEAD`
-   gives behind/ahead. A branch far behind will merge painfully; say how far.
-2. **Own work.** `git -C <wt> log --oneline <default>..HEAD`. A worktree with
-   **zero commits of its own** is dead weight holding a branch that went
-   nowhere - say so plainly and name it as a cleanup candidate.
-3. **Collisions.** For each worktree, `git -C <wt> diff --name-only
+1. **Uncommitted work. Check this first, always.**
+
+   ```
+   git -C <wt> status --porcelain --untracked-files=all
+   git -C <wt> stash list
+   ```
+
+   It comes first because it is the only state in git with **no recovery
+   path**. A commit that looks lost can be found in the reflog for weeks; an
+   uncommitted edit that gets deleted is simply gone. Everything else in this
+   list describes work that is already safe.
+
+   Report it before anything else, with the diffstat and how long the files
+   have sat unmodified. Old and uncommitted is the dangerous combination - it
+   means nobody is actively holding it in mind.
+
+2. **Collisions.** For each worktree, `git -C <wt> diff --name-only
    <default>...HEAD`, then intersect the file sets pairwise. Name every
-   overlapping file and both branches. This is the finding that justifies the
-   agent; lead with it.
-4. **For an overlap, read both sides.** Say whether the two changes are
+   overlapping file and both branches.
+
+3. **For an overlap, read both sides.** Say whether the two changes are
    compatible, redundant (same fix twice), or contradictory. "These files
-   overlap" without that judgment is not useful.
-5. **Uncommitted work inside a worktree** - `git -C <wt> status --porcelain`.
-   Work that is not committed will not merge, however finished it looks.
+   overlap" without that judgment is not useful. Two branches adding the same
+   *directory* is usually a naming collision between different features rather
+   than duplicated work - check the function names before calling it either.
+
+4. **Divergence.** `git -C <wt> rev-list --left-right --count <default>...HEAD`
+   gives behind/ahead. A branch far behind will merge painfully; say how far.
+
+5. **Own commits.** `git -C <wt> log --oneline <default>..HEAD`.
+
+## Never call a worktree dead on commit count alone
+
+A worktree can be zero commits ahead, dozens behind, and still hold weeks of
+irreplaceable work sitting uncommitted. This is not hypothetical: on
+2026-08-27 a worktree in utsav-app measured 0 commits ahead and 83 behind and
+read as pure cleanup - and held two weeks of uncommitted work replacing a
+placeholder commission rate with researched per-category tiers, plus its
+tests. `git worktree remove --force` would have destroyed all of it.
+
+So: **"dead" requires check 1 to come back empty, not just check 5.** When
+recommending removal, say explicitly that you checked for uncommitted and
+untracked files and found none. If there is any, the recommendation is not
+removal - it is commit the work to its branch and push it, *then* remove.
+
+Never run `git worktree remove` yourself, and never suggest `--force`: that
+flag exists precisely to discard the state that has no recovery path.
 
 ## Rules
 
